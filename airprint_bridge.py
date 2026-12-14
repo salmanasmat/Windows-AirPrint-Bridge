@@ -70,7 +70,7 @@ except ImportError:
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
-VERSION: str = "1.4.2"
+VERSION: str = "1.4.3"
 IPP_PORT: int = 631
 IPP_SERVICE_TYPE: str = "_ipp._tcp.local."
 
@@ -313,35 +313,53 @@ def convert_urf_to_pdf(urf_path: str) -> str:
             logger.warning("URF file has invalid header, treating as raw")
             return urf_path
 
+        page_count = struct.unpack("!I", data[8:12])[0]
         offset = 12  # past 8-byte magic + 4-byte page count
         images = []
         last_dpi = 300
+        max_page_bytes = 256 * 1024 * 1024  # 256 MiB safety cap per page
 
         while offset + 32 <= len(data):
+            if page_count > 0 and len(images) >= page_count:
+                break
             page_header = data[offset:offset + 32]
             bpp = page_header[0]          # 8=Gray, 24=RGB, 32=RGBA/CMYK
-            color_space = page_header[1]  # 0=sGray, 1=sRGB, 3=AdobeRGB
-            dpi = struct.unpack("!I", page_header[8:12])[0] or 300
-            width = struct.unpack("!I", page_header[16:20])[0]
-            height = struct.unpack("!I", page_header[20:24])[0]
+            color_space = page_header[1]  # 0=sGray, 1=sRGB, 3=AdobeRGB, 4=DeviceGray, 6=CMYK
+            width = struct.unpack("!I", page_header[12:16])[0]
+            height = struct.unpack("!I", page_header[16:20])[0]
+            dpi = struct.unpack("!I", page_header[20:24])[0] or 300
             offset += 32
 
             if width == 0 or height == 0:
                 break
 
             last_dpi = dpi
-            if bpp == 8 or color_space == 0:
+            if bpp == 8 or color_space in (0, 4):
                 channels = 1
                 mode = "L"
+                fill_byte = 0xFF
+            elif color_space == 6:
+                channels = 4
+                mode = "CMYK"
+                fill_byte = 0x00
             elif bpp == 32:
                 channels = 4
                 mode = "RGBA"
+                fill_byte = 0xFF
             else:
                 channels = 3
                 mode = "RGB"
+                fill_byte = 0xFF
+
+            if width * height * channels > max_page_bytes:
+                logger.warning(
+                    "URF page dimensions exceed safety limit (%dx%d, %d ch) — aborting decode",
+                    width, height, channels,
+                )
+                break
 
             page_bytes, offset = _decode_packbits_raster_page(
-                data, offset, width, height, channels, fill_byte=0xFF
+                data, offset, width, height, channels, fill_byte=fill_byte
             )
             row_bytes = width * channels
             if len(page_bytes) >= row_bytes:
@@ -351,7 +369,7 @@ def convert_urf_to_pdf(urf_path: str) -> str:
                     (width, actual_height),
                     page_bytes[:actual_height * row_bytes],
                 )
-                if mode == "RGBA":
+                if mode in ("RGBA", "CMYK"):
                     img = img.convert("RGB")
                 images.append(img)
                 logger.info(

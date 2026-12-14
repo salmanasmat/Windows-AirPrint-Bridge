@@ -28,7 +28,12 @@ By strictly adhering to Apple AirPrint and standard IPP Everywhere requirements,
 - **Android:** Implemented via standard IPP Everywhere / Mopria specifications *(untested by the author; see [Android Testing Disclaimer](#android-configuration-important))*.
 
 > [!TIP]
-> **v1.4.2 Release Highlights:**
+> **v1.4.3 Release Highlights:**
+> - **Fixed Apple Raster (URF) Page Header Offsets (Issue #11):** Corrected `convert_urf_to_pdf()` to read `width`, `height`, and `dpi` at the spec-compliant CUPS/Apple URF offsets (`12`, `16`, `20`) instead of `16`, `20`, `8`, resolving `MemoryError` decoding failures on HarmonyOS 7 and other `image/urf` clients.
+> - **Hardened URF Decoding:** Added support for URF `page_count`, DeviceGray (`cs=4`) and CMYK (`cs=6`) color spaces, and a 256 MiB per-page allocation safety guard.
+
+> [!NOTE]
+> **Previous v1.4.2 Highlights:**
 > - **Smart Default Printer Resolution (Issue #7):** Detects the logged-in user's default printer from `HKEY_USERS` even when running as the `SYSTEM` Windows Service, validates printers against `EnumPrinters` so deleted printers are never selected, automatically prefers physical printers over virtual printers (`Microsoft Print to PDF`), and adds an optional `"printer_name"` override in `config.json`.
 > - **Automatic Windows Firewall Rules in Installer (Issue #8):** The setup wizard now includes a built-in option to automatically configure inbound Windows Firewall rules for IPP (`TCP 631`) and mDNS (`UDP 5353`) on installation and remove them on uninstallation.
 > - **Banded GDI Rendering, 4-Pixel Stride Alignment & Raster Fixes (Issue #9):** Eliminates ~90 MB/page monolithic GDI `StretchDIBits` allocations by capping default rasterization at `300` DPI (`max_render_dpi` in `config.json`), aligning bitmap widths to 4-pixel boundaries to prevent 24-bit scanline shearing, drawing pages in 256-row horizontal bands, and fixing Apple URF / PWG Raster PackBits decoding.
@@ -82,7 +87,7 @@ To make your Windows printer discoverable on Android:
 
 The easiest way to install and run AirPrint Bridge on Windows is using the pre-compiled installer. **No Python installation or dependencies are required.** Everything is bundled into a self-contained background Windows Service that automatically starts when your PC boots.
 
-1. Download the latest `AirPrintBridge_Setup_v1.4.2.exe` from the [Releases page](https://github.com/salmanasmat/Windows-AirPrint-Bridge/releases/latest) (or use the [direct download link](https://www.salmanasmat.com/airprint/download)).
+1. Download the latest `AirPrintBridge_Setup_v1.4.3.exe` from the [Releases page](https://github.com/salmanasmat/Windows-AirPrint-Bridge/releases/latest) (or use the [direct download link](https://www.salmanasmat.com/airprint/download)).
 2. Run the installer as Administrator and follow the setup wizard.
 3. The AirPrint Bridge service will automatically start in the background.
 4. On your iOS or Android device (connected to the same Wi-Fi network), open a document or photo, tap **Print**, and select your Windows printer.

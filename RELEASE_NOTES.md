@@ -1,3 +1,14 @@
+## v1.4.3 - 2026-12-14
+
+### 🐛 Bug Fixes
+- **Fixed Apple Raster (URF) Page Header Offsets (Issue #11):** Corrected `convert_urf_to_pdf()` in `airprint_bridge.py` to read `width`, `height`, and `dpi` from the spec-compliant CUPS/Apple URF 32-byte page header offsets (`12`, `16`, and `20`) instead of `16`, `20`, and `8`. Resolves decoding desynchronization and `MemoryError` failures when printing `image/urf` jobs from HarmonyOS 7 and other URF clients.
+
+### ⚡ Improvements
+- **Hardened URF Multi-Page & Color Space Handling:** `convert_urf_to_pdf()` now respects the 4-byte `page_count` in the UNIRAST file header (preventing trailing bytes from being parsed as phantom pages), adds explicit support for Apple URF DeviceGray (`cs=4`) and CMYK (`cs=6` with `fill_byte=0x00`), and enforces a 256 MiB per-page safety cap so corrupted headers fail cleanly instead of raising `MemoryError`.
+
+### 🏗️ Infrastructure & Maintenance
+- **Added URF Decoding Unit Tests (`test_urf_decode.py`):** Added automated unit tests covering the `cups-gray.urf` fixture layout, A4 monochrome (`2480×3507 @ 300 dpi`), RGB at 600 dpi, multi-page URF with trailing bytes, CMYK clear-to-white, and malformed huge dimensions.
+
 ## v1.4.2 - 2026-11-02
 
 ### 🚀 New Features
