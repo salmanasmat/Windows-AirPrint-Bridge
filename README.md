@@ -28,7 +28,12 @@ By strictly adhering to Apple AirPrint and standard IPP Everywhere requirements,
 - **Android:** Implemented via standard IPP Everywhere / Mopria specifications *(untested by the author; see [Android Testing Disclaimer](#android-configuration-important))*.
 
 > [!TIP]
-> **v1.4.3 Release Highlights:**
+> **v1.4.4 Release Highlights**
+> - Tall receipt PDFs now shrink to fit standard paper. Thermal labels still keep their scale when the widths match within 5%.
+> - Setup upgrades in place and backs up printer settings and logs before replacing the program.
+
+> [!NOTE]
+> **Previous v1.4.3 Highlights**
 > - **Fixed Apple Raster (URF) Page Header Offsets (Issue #11):** Corrected `convert_urf_to_pdf()` to read `width`, `height`, and `dpi` at the spec-compliant CUPS/Apple URF offsets (`12`, `16`, `20`) instead of `16`, `20`, `8`, resolving `MemoryError` decoding failures on HarmonyOS 7 and other `image/urf` clients.
 > - **Hardened URF Decoding:** Added support for URF `page_count`, DeviceGray (`cs=4`) and CMYK (`cs=6`) color spaces, and a 256 MiB per-page allocation safety guard.
 
@@ -87,10 +92,16 @@ To make your Windows printer discoverable on Android:
 
 The easiest way to install and run AirPrint Bridge on Windows is using the pre-compiled installer. **No Python installation or dependencies are required.** Everything is bundled into a self-contained background Windows Service that automatically starts when your PC boots.
 
-1. Download the latest `AirPrintBridge_Setup_v1.4.3.exe` from the [Releases page](https://github.com/salmanasmat/Windows-AirPrint-Bridge/releases/latest) (or use the [direct download link](https://www.salmanasmat.com/airprint/download)).
+1. Download the latest `AirPrintBridge_Setup_v1.4.4.exe` from the [Releases page](https://github.com/salmanasmat/Windows-AirPrint-Bridge/releases/latest) (or use the [direct download link](https://www.salmanasmat.com/airprint/download)).
 2. Run the installer as Administrator and follow the setup wizard.
 3. The AirPrint Bridge service will automatically start in the background.
 4. On your iOS or Android device (connected to the same Wi-Fi network), open a document or photo, tap **Print**, and select your Windows printer.
+
+### Upgrading from v1.4.3
+
+Run the new installer in the existing installation folder. **Do not uninstall the old version first.** Its uninstaller deletes both `config.json` and `airprint_bridge.log`. Finish any pending print jobs before starting.
+
+Setup stops the service, copies existing settings and logs to `%LOCALAPPDATA%\AirPrintBridge\Backups` under the account running setup, and verifies each copy. The original files stay in place. For manual recovery, stop the AirPrintBridge service, save the current files separately, copy the desired backup into the installation folder, then restart the service. Logs can contain document names. Remove old backup folders when no longer needed.
 
 ## Development & Manual Setup (Developers)
 

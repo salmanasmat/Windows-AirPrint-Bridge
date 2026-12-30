@@ -1,3 +1,9 @@
+## v1.4.4 - Release candidate
+
+- Fixed [issue #12](https://github.com/salmanasmat/Windows-AirPrint-Bridge/issues/12). Tall receipts now fit the printable area on standard paper. The thermal label exception requires a width match within 5% and a printable height below 70% of the document height.
+- Setup now preserves the selected printer, other settings and log during in-place upgrades. It verifies backups before replacing the application. Run setup directly without uninstalling v1.4.3 first.
+- Includes the corrected URF decoder from the v1.4.3 Windows installer. The v1.4.3 Git tag points to older source that identifies itself as v1.4.2. Use the v1.4.4 source for builds.
+
 ## v1.4.3 - 2026-12-14
 
 ### 🐛 Bug Fixes

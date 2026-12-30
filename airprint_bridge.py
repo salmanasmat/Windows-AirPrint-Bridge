@@ -70,7 +70,7 @@ except ImportError:
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
-VERSION: str = "1.4.3"
+VERSION: str = "1.4.4"
 IPP_PORT: int = 631
 IPP_SERVICE_TYPE: str = "_ipp._tcp.local."
 
@@ -293,6 +293,21 @@ def _decode_packbits_raster_page(
         rows_decoded += repeat_actual
 
     return bytes(page_data), offset
+
+
+def _pdf_fit_scale(printable_width: int, printable_height: int,
+                   native_dc_w: float, native_dc_h: float) -> float:
+    """Shrink to fit, except for label drivers reporting a short printable area."""
+    scale_w = printable_width / native_dc_w if native_dc_w > 0 else 1.0
+    scale_h = printable_height / native_dc_h if native_dc_h > 0 else 1.0
+    if 0.95 <= scale_w <= 1.05 and scale_h < 0.7:
+        logger.warning("Short label print area with matching width (%.1f%%). "
+                       "Preserving label scale.", scale_w * 100)
+        return min(1.0, scale_w)
+    fit_scale = min(1.0, scale_w, scale_h)
+    if fit_scale < 1.0:
+        logger.info("Page exceeds printable area — shrink-to-fit scale=%.4f", fit_scale)
+    return fit_scale
 
 
 def convert_urf_to_pdf(urf_path: str) -> str:
@@ -995,23 +1010,9 @@ def spool_to_printer(
                     native_dc_w = page.rect.width * dc_scale_x
                     native_dc_h = page.rect.height * dc_scale_y
 
-                    scale_w = printable_width / native_dc_w if native_dc_w > 0 else 1.0
-                    scale_h = printable_height / native_dc_h if native_dc_h > 0 else 1.0
-
-                    # Thermal label printer protection: if width matches within 5%
-                    # but height is much smaller, preserve 1:1 width scale.
-                    if scale_w >= 0.95 and scale_h < 0.7:
-                        logger.warning(
-                            "Printer DC height (%d px) is significantly smaller than document height (%d px), "
-                            "but width matches (%.1f%%). Preserving 1:1 scale to avoid shrunken label.",
-                            printable_height, int(native_dc_h), scale_w * 100.0,
-                        )
-                        fit_scale = min(1.0, scale_w)
-                    elif native_dc_w > printable_width or native_dc_h > printable_height:
-                        fit_scale = min(scale_w, scale_h)
-                        logger.info("Page exceeds printable area — shrink-to-fit scale=%.4f", fit_scale)
-                    else:
-                        fit_scale = 1.0
+                    fit_scale = _pdf_fit_scale(
+                        printable_width, printable_height, native_dc_w, native_dc_h
+                    )
 
                     # Rasterize at render_dpi (capped by max_render_dpi to prevent
                     # 90MB+ monolithic GDI allocations on 600 DPI inkjets, Issue #9)
